@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --pink: #FF5CA8;
+    --pink-light: #FFF0F7;
+    --pink-mid: #FFD6EC;
+    --dark: #1A1A2E;
+    --gray-text: #666;
+    --gray-bg: #F8F8FA;
+    --border: #EBEBEB;
+    --white: #FFFFFF;
+    --green: #00B96B;
+    --orange: #FF6B35;
+    --blue: #3B82F6;
+    --shadow: 0 2px 12px rgba(0,0,0,0.08);
+    --radius: 12px;
+  }
+  body { font-family: 'Pretendard', 'Apple SD Gothic Neo', -apple-system, sans-serif; background: #F7F7F9; color: var(--dark); min-height: 100vh; }
+  
+  /* NAV */
+  .nav { background: var(--white); border-bottom: 1px solid var(--border); padding: 0 20px; display: flex; align-items: center; justify-content: space-between; height: 54px; position: sticky; top: 0; z-index: 100; }
+  .logo { font-size: 18px; font-weight: 700; color: var(--pink); letter-spacing: -0.5px; }
+  .logo span { color: var(--dark); }
+  .nav-badge { background: var(--pink); color: white; font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 20px; margin-left: 6px; vertical-align: middle; }
+
+  /* VIEWS */
+  .view { display: none; padding: 20px; max-width: 680px; margin: 0 auto; }
+  .view.active { display: block; }
+
+  /* === VIEW 1: INPUT === */
+  .upload-hero { background: linear-gradient(135deg, #FF5CA8 0%, #FF8C69 100%); border-radius: 16px; padding: 28px 24px; color: white; margin-bottom: 20px; text-align: center; }
+  .upload-hero h2 { font-size: 20px; font-weight: 700; margin-bottom: 6px; }
+  .upload-hero p { font-size: 13px; opacity: 0.9; line-height: 1.5; }
+  .upload-zone { border: 2px dashed #FFAED4; border-radius: 12px; padding: 20px; margin-top: 16px; text-align: center; cursor: pointer; background: rgba(255,255,255,0.15); transition: background 0.2s; }
+  .upload-zone:hover { background: rgba(255,255,255,0.25); }
+  .upload-zone .icon { font-size: 28px; margin-bottom: 8px; }
+  .upload-zone p { font-size: 13px; opacity: 0.95; }
+  
+  .section-title { font-size: 14px; font-weight: 700; color: var(--dark); margin-bottom: 12px; display: flex; align-items: center; gap: 6px; }
+  .section-title::before { content: ''; width: 3px; height: 14px; background: var(--pink); border-radius: 2px; display: inline-block; }
+
+  .form-card { background: var(--white); border-radius: var(--radius); border: 1px solid var(--border); padding: 16px; margin-bottom: 16px; }
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+  .form-row.single { grid-template-columns: 1fr; }
+  .form-row.triple { grid-template-columns: 1fr 1fr 1fr; }
+  .form-group label { display: block; font-size: 11px; font-weight: 600; color: var(--gray-text); margin-bottom: 4px; text-transform: uppercase; letter-spacing: 0.5px; }
+  .form-group input, .form-group select { width: 100%; padding: 9px 11px; border: 1px solid var(--border); border-radius: 8px; font-size: 13px; color: var(--dark); background: var(--gray-bg); outline: none; transition: border-color 0.2s; }
+  .form-group input:focus, .form-group select:focus { border-color: var(--pink); background: white; }
+  
+  .amenity-grid { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 6px; }
+  .amenity-tag { padding: 5px 11px; border: 1px solid var(--border); border-radius: 20px; font-size: 12px; cursor: pointer; background: var(--gray-bg); color: var(--gray-text); transition: all 0.15s; }
+  .amenity-tag.active { background: var(--pink-light); border-color: var(--pink); color: var(--pink); font-weight: 600; }
+
+  .btn-primary { width: 100%; background: var(--pink); color: white; border: none; border-radius: 12px; padding: 15px; font-size: 15px; font-weight: 700; cursor: pointer; margin-top: 8px; transition: opacity 0.2s; }
+  .btn-primary:hover { opacity: 0.9; }
+  .btn-primary:active { opacity: 0.8; transform: scale(0.99); }
+
+  /* === VIEW 2: LOADING === */
+  .loading-view { text-align: center; padding: 60px 20px; }
+  .loading-spinner { width: 48px; height: 48px; border: 3px solid var(--pink-mid); border-top-color: var(--pink); border-radius: 50%; animation: spin 0.7s linear infinite; margin: 0 auto 20px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .loading-view h3 { font-size: 16px; font-weight: 700; margin-bottom: 8px; }
+  .loading-view p { font-size: 13px; color: var(--gray-text); }
+  .loading-steps { list-style: none; text-align: left; max-width: 280px; margin: 24px auto 0; }
+  .loading-steps li { font-size: 13px; padding: 7px 0; color: var(--gray-text); display: flex; align-items: center; gap: 10px; }
+  .loading-steps li.done { color: var(--green); }
+  .loading-steps li.active { color: var(--dark); font-weight: 600; }
+  .step-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--border); flex-shrink: 0; }
+  .step-dot.done { background: var(--green); }
+  .step-dot.active { background: var(--pink); animation: pulse 1s infinite; }
+  @keyframes pulse { 0%,100%{transform:scale(1)} 50%{transform:scale(1.4)} }
+
+  /* === VIEW 3: CURATION === */
+  .current-booking { background: white; border: 1.5px solid var(--border); border-radius: var(--radius); padding: 16px; margin-bottom: 16px; }
+  .booking-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 12px; }
+  .booking-label { font-size: 11px; font-weight: 700; color: var(--gray-text); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px; }
+  .booking-name { font-size: 16px; font-weight: 700; color: var(--dark); }
+  .booking-price { text-align: right; }
+  .booking-price .amount { font-size: 20px; font-weight: 700; color: var(--dark); }
+  .booking-price .per { font-size: 11px; color: var(--gray-text); }
+  .booking-meta { display: flex; gap: 12px; flex-wrap: wrap; }
+  .meta-chip { background: var(--gray-bg); border-radius: 6px; padding: 4px 9px; font-size: 11px; color: var(--gray-text); }
+  
+  .filter-bar { display: flex; gap: 8px; margin-bottom: 14px; overflow-x: auto; padding-bottom: 4px; }
+  .filter-btn { padding: 7px 14px; border-radius: 20px; border: 1px solid var(--border); background: white; font-size: 12px; font-weight: 600; cursor: pointer; white-space: nowrap; color: var(--gray-text); transition: all 0.15s; }
+  .filter-btn.active { background: var(--pink); border-color: var(--pink); color: white; }
+  
+  .result-list { display: flex; flex-direction: column; gap: 12px; }
+  .hotel-card { background: white; border-radius: var(--radius); border: 1px solid var(--border); overflow: hidden; transition: box-shadow 0.2s; cursor: pointer; }
+  .hotel-card:hover { box-shadow: var(--shadow); }
+  .hotel-card.recommended { border: 2px solid var(--pink); }
+  .card-badge { background: var(--pink); color: white; font-size: 11px; font-weight: 700; padding: 4px 12px; display: inline-block; }
+  .card-body { padding: 14px; }
+  .card-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+  .card-info { flex: 1; }
+  .card-hotel-name { font-size: 14px; font-weight: 700; color: var(--dark); margin-bottom: 4px; }
+  .card-stars { color: #FFB800; font-size: 11px; letter-spacing: 1px; }
+  .card-price-block { text-align: right; flex-shrink: 0; }
+  .card-new-price { font-size: 18px; font-weight: 700; color: var(--dark); }
+  .card-old-price { font-size: 12px; color: var(--gray-text); text-decoration: line-through; }
+  .save-badge { background: #FFF0F7; color: var(--pink); font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 5px; display: inline-block; margin-top: 2px; }
+  .card-divider { border: none; border-top: 1px solid var(--border); margin: 10px 0; }
+  .card-row { display: flex; justify-content: space-between; align-items: center; }
+  .card-chips { display: flex; gap: 6px; flex-wrap: wrap; }
+  .card-chip { background: var(--gray-bg); border-radius: 5px; padding: 3px 8px; font-size: 11px; color: var(--gray-text); }
+  .card-chip.green { background: #E8FBF2; color: var(--green); }
+  .card-chip.orange { background: #FFF3EE; color: var(--orange); }
+  .score-pill { background: var(--dark); color: white; font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 20px; }
+  .card-ai-reason { background: var(--pink-light); border-radius: 8px; padding: 9px 11px; margin-top: 10px; font-size: 12px; color: #C44D8C; line-height: 1.5; }
+  .card-ai-reason strong { font-weight: 700; }
+  .card-actions { display: flex; gap: 8px; margin-top: 12px; }
+  .btn-book { flex: 1; background: var(--pink); color: white; border: none; border-radius: 9px; padding: 11px; font-size: 13px; font-weight: 700; cursor: pointer; transition: opacity 0.2s; }
+  .btn-book:hover { opacity: 0.9; }
+  .btn-detail { background: white; color: var(--dark); border: 1px solid var(--border); border-radius: 9px; padding: 11px 14px; font-size: 13px; font-weight: 600; cursor: pointer; }
+  .rating-block { display: flex; align-items: center; gap: 5px; }
+  .rating-num { background: #3B82F6; color: white; font-size: 12px; font-weight: 700; padding: 3px 7px; border-radius: 5px; }
+  .rating-label { font-size: 11px; color: var(--gray-text); }
+  .distance-tag { font-size: 11px; color: var(--gray-text); }
+
+  /* modal */
+  .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 200; align-items: center; justify-content: center; padding: 20px; }
+  .modal-overlay.open { display: flex; }
+  .modal { background: white; border-radius: 16px; padding: 24px; max-width: 340px; width: 100%; }
+  .modal h3 { font-size: 16px; font-weight: 700; margin-bottom: 10px; }
+  .modal p { font-size: 13px; color: var(--gray-text); line-height: 1.6; margin-bottom: 18px; }
+  .modal .modal-actions { display: flex; gap: 8px; }
+  .modal .btn-cancel-cancel { flex: 1; background: var(--gray-bg); border: none; border-radius: 9px; padding: 11px; font-size: 13px; font-weight: 600; cursor: pointer; }
+  .modal .btn-cancel-confirm { flex: 1; background: var(--pink); color: white; border: none; border-radius: 9px; padding: 11px; font-size: 13px; font-weight: 700; cursor: pointer; }
+
+  /* summary bar */
+  .summary-bar { background: white; border: 1px solid var(--border); border-radius: var(--radius); padding: 14px 16px; margin-bottom: 16px; display: flex; gap: 20px; justify-content: space-between; }
+  .summary-item { text-align: center; }
+  .summary-item .val { font-size: 18px; font-weight: 700; color: var(--pink); }
+  .summary-item .lbl { font-size: 11px; color: var(--gray-text); margin-top: 2px; }
+  .back-btn { background: none; border: none; font-size: 13px; color: var(--gray-text); cursor: pointer; padding: 8px 0; display: flex; align-items: center; gap: 4px; margin-bottom: 12px; }
+  .back-btn:hover { color: var(--dark); }
+
+  /* No scroll hidden content issue */
+  .scroll-hint { text-align: center; color: var(--gray-text); font-size: 12px; padding: 16px 0; }
+</style>
+</head>
+<body>
+
+<nav class="nav">
+  <div class="logo">리부킹<span>AI</span><span class="nav-badge">BETA</span></div>
+  <div style="font-size:12px;color:var(--gray-text);">Smart Rebooking OTA</div>
+</nav>
+
+<!-- VIEW 1: INPUT -->
+<div class="view active" id="view-input">
+  <div class="upload-hero">
+    <h2>더 저렴한 호텔, AI가 찾아드립니다</h2>
+    <p>예약 정보를 입력하면 동일 조건의 더 나은 숙소를 큐레이션해 드립니다</p>
+    <div class="upload-zone" onclick="handleUpload()">
+      <div class="icon">📷</div>
+      <p><strong>예약 캡처를 드래그하거나 탭하여 업로드</strong><br>
+      상세하게 입력할수록 제안 퀄리티가 높아집니다</p>
+    </div>
+  </div>
+
+  <div class="section-title">호텔 정보</div>
+  <div class="form-card">
+    <div class="form-row single">
+      <div class="form-group">
+        <label>호텔명</label>
+        <input type="text" id="hotel-name" placeholder="예: 그랜드 하얏트 서울" value="JW 메리어트 호텔 서울" />
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>성급</label>
+        <select id="star-rating">
+          <option>5성급</option><option>4성급</option><option>3성급</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>위치 (도시/지역)</label>
+        <input type="text" id="hotel-location" placeholder="서울, 강남구" value="서울, 강남구" />
+      </div>
+    </div>
+  </div>
+
+  <div class="section-title">숙박 정보</div>
+  <div class="form-card">
+    <div class="form-row">
+      <div class="form-group">
+        <label>체크인</label>
+        <input type="date" id="checkin" value="2025-08-15" />
+      </div>
+      <div class="form-group">
+        <label>체크아웃</label>
+        <input type="date" id="checkout" value="2025-08-18" />
+      </div>
+    </div>
+    <div class="form-row triple">
+      <div class="form-group">
+        <label>객실 타입</label>
+        <select id="room-type">
+          <option>디럭스 룸</option><option>스탠다드</option><option>스위트</option><option>패밀리</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>성인</label>
+        <select id="adults">
+          <option>1명</option><option selected>2명</option><option>3명</option><option>4명</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>아동</label>
+        <select id="children">
+          <option selected>0명</option><option>1명</option><option>2명</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <div class="section-title">결제 정보</div>
+  <div class="form-card">
+    <div class="form-row">
+      <div class="form-group">
+        <label>총 결제금액</label>
+        <input type="text" id="total-price" placeholder="650,000" value="690,000" />
+      </div>
+      <div class="form-group">
+        <label>통화</label>
+        <select id="currency">
+          <option>KRW (₩)</option><option>USD ($)</option><option>JPY (¥)</option><option>EUR (€)</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>세금/봉사료</label>
+        <select id="tax-included">
+          <option>포함</option><option>불포함</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>취소 가능 기한</label>
+        <input type="date" id="cancel-deadline" value="2025-08-10" />
+      </div>
+    </div>
+  </div>
+
+  <div class="section-title">부대시설 (선택)</div>
+  <div class="form-card">
+    <div class="amenity-grid" id="amenity-grid">
+      <div class="amenity-tag active" onclick="toggleAmenity(this)">🏊 수영장</div>
+      <div class="amenity-tag active" onclick="toggleAmenity(this)">🍳 조식포함</div>
+      <div class="amenity-tag" onclick="toggleAmenity(this)">🅿️ 주차</div>
+      <div class="amenity-tag" onclick="toggleAmenity(this)">🏋️ 피트니스</div>
+      <div class="amenity-tag" onclick="toggleAmenity(this)">💆 스파</div>
+      <div class="amenity-tag" onclick="toggleAmenity(this)">📶 Wi-Fi</div>
+      <div class="amenity-tag" onclick="toggleAmenity(this)">🚌 공항셔틀</div>
+      <div class="amenity-tag" onclick="toggleAmenity(this)">🐾 반려동물</div>
+    </div>
+  </div>
+
+  <button class="btn-primary" onclick="startSearch()">🔍 더 나은 숙소 찾기</button>
+</div>
+
+<!-- VIEW 2: LOADING -->
+<div class="view" id="view-loading">
+  <div class="loading-view">
+    <div class="loading-spinner"></div>
+    <h3>AI가 최적 숙소를 분석중입니다</h3>
+    <p>잠시만 기다려 주세요...</p>
+    <ul class="loading-steps" id="loading-steps">
+      <li id="step-1"><span class="step-dot active"></span>Google Maps API로 반경 2km 호텔 수집 중...</li>
+      <li id="step-2"><span class="step-dot"></span>50개 유사 호텔 유사도 스코어링</li>
+      <li id="step-3"><span class="step-dot"></span>여기어때 실시간 최저가 연동</li>
+      <li id="step-4"><span class="step-dot"></span>AI 가치 스코어 계산 중</li>
+    </ul>
+  </div>
+</div>
+
+<!-- VIEW 3: CURATION RESULTS -->
+<div class="view" id="view-curation">
+  <button class="back-btn" onclick="goBack()">← 예약 정보 수정</button>
+  
+  <div class="section-title">현재 예약</div>
+  <div class="current-booking">
+    <div class="booking-header">
+      <div>
+        <div class="booking-label">현재 예약된 호텔</div>
+        <div class="booking-name" id="cur-name">JW 메리어트 호텔 서울</div>
+        <div style="font-size:12px;color:var(--gray-text);margin-top:4px;" id="cur-dates">8월 15일 ~ 18일 · 2박 · 성인 2명</div>
+      </div>
+      <div class="booking-price">
+        <div class="booking-label">결제 금액</div>
+        <div class="amount" id="cur-price">₩690,000</div>
+        <div class="per">세금 포함</div>
+      </div>
+    </div>
+    <div class="booking-meta">
+      <span class="meta-chip">⭐ 5성급</span>
+      <span class="meta-chip">🏊 수영장</span>
+      <span class="meta-chip">🍳 조식포함</span>
+      <span class="meta-chip">취소기한 8/10</span>
+    </div>
+  </div>
+
+  <div class="summary-bar">
+    <div class="summary-item">
+      <div class="val" id="sum-count">8</div>
+      <div class="lbl">추천 숙소</div>
+    </div>
+    <div class="summary-item">
+      <div class="val" id="sum-save">최대 28%</div>
+      <div class="lbl">절감 가능</div>
+    </div>
+    <div class="summary-item">
+      <div class="val">2km</div>
+      <div class="lbl">반경 검색</div>
+    </div>
+    <div class="summary-item">
+      <div class="val" id="sum-avg">8.4</div>
+      <div class="lbl">평균 평점</div>
+    </div>
+  </div>
+
+  <div class="filter-bar">
+    <button class="filter-btn active" onclick="setFilter(this,'all')">전체</button>
+    <button class="filter-btn" onclick="setFilter(this,'cheaper')">더 저렴</button>
+    <button class="filter-btn" onclick="setFilter(this,'higher-rated')">평점 상위</button>
+    <button class="filter-btn" onclick="setFilter(this,'breakfast')">조식포함</button>
+    <button class="filter-btn" onclick="setFilter(this,'near')">역세권</button>
+  </div>
+
+  <div class="result-list" id="result-list"></div>
+  <div class="scroll-hint">총 8개 추천 숙소 · Google Maps + 여기어때 실시간 연동</div>
+</div>
+
+<!-- MODAL -->
+<div class="modal-overlay" id="modal">
+  <div class="modal">
+    <h3>기존 예약을 취소하시겠어요?</h3>
+    <p id="modal-text">신규 호텔 예약 전 기존 예약을 취소해야 합니다. 취소 가능 기한은 <strong>8월 10일</strong>까지입니다. 환불 정책을 확인 후 진행해 주세요.</p>
+    <div class="modal-actions">
+      <button class="btn-cancel-cancel" onclick="closeModal()">취소 안함</button>
+      <button class="btn-cancel-confirm" onclick="proceedBooking()">신규 예약하기 →</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const HOTELS = [
+  {
+    id:1, name:'그랜드 인터컨티넨탈 서울 파르나스', stars:5,
+    price:498000, oldPrice:690000, rating:8.8, ratingLabel:'매우 좋음',
+    distance:'도보 3분 (강남역)', newBuild:'2019 리노베이션',
+    amenities:['수영장','조식포함','피트니스','스파'],
+    savePct:28, score:94,
+    ai:'기존 숙소 대비 28% 저렴하며, 2019년 리노베이션으로 객실 상태가 우수합니다. 강남역 도보 3분 역세권입니다.',
+    tags:['역세권','조식포함'], recommended:true, breakfast:true
+  },
+  {
+    id:2, name:'파크 하얏트 서울', stars:5,
+    price:578000, oldPrice:690000, rating:9.1, ratingLabel:'최고',
+    distance:'도보 8분 (강남역)', newBuild:'2021 리노베이션',
+    amenities:['수영장','조식포함','스파'],
+    savePct:16, score:91,
+    ai:'평점 9.1로 현재 예약보다 높으며, 16% 저렴합니다. 도심 전망이 뛰어나 비즈니스 여행객에게 최적입니다.',
+    tags:['고평점','조식포함'], recommended:false, breakfast:true
+  },
+  {
+    id:3, name:'롯데 호텔 서울 월드타워', stars:5,
+    price:524000, oldPrice:690000, rating:8.6, ratingLabel:'매우 좋음',
+    distance:'도보 5분 (잠실역)', newBuild:'2020 오픈',
+    amenities:['수영장','조식포함','주차','피트니스'],
+    savePct:24, score:89,
+    ai:'24% 절감 가능. 2020년 신축으로 최신 시설을 갖췄습니다. 주차 가능, 잠실 가족 여행객에게 추천합니다.',
+    tags:['역세권','주차'], recommended:false, breakfast:true
+  },
+  {
+    id:4, name:'시그니엘 서울', stars:5,
+    price:649000, oldPrice:690000, rating:9.3, ratingLabel:'최고',
+    distance:'도보 5분 (잠실역)', newBuild:'2017 오픈',
+    amenities:['수영장','조식포함','스파','피트니스'],
+    savePct:6, score:86,
+    ai:'평점 9.3 최고급. 6% 절감에 롯데월드타워 뷰가 포함됩니다. 특별한 일정에 적합합니다.',
+    tags:['고평점','스파'], recommended:false, breakfast:true
+  },
+  {
+    id:5, name:'노보텔 앰배서더 강남', stars:4,
+    price:319000, oldPrice:690000, rating:8.2, ratingLabel:'좋음',
+    distance:'도보 2분 (강남역)', newBuild:'2018 리노베이션',
+    amenities:['조식포함','피트니스','주차'],
+    savePct:54, score:82,
+    ai:'최대 54% 절감 가능한 4성급. 강남역 도보 2분 최역세권. 조식 포함 가성비 최우선 여행에 최적입니다.',
+    tags:['역세권','최저가'], recommended:false, breakfast:true
+  },
+  {
+    id:6, name:'L7 강남 by LOTTE', stars:4,
+    price:387000, oldPrice:690000, rating:8.5, ratingLabel:'매우 좋음',
+    distance:'도보 4분 (강남역)', newBuild:'2019 오픈',
+    amenities:['수영장','Wi-Fi','피트니스'],
+    savePct:44, score:83,
+    ai:'트렌디한 라이프스타일 호텔. 44% 절감이며 수영장 포함. 젊은 여행객 및 커플에게 인기입니다.',
+    tags:['역세권','수영장'], recommended:false, breakfast:false
+  },
+  {
+    id:7, name:'더 플라자 호텔 서울', stars:5,
+    price:558000, oldPrice:690000, rating:8.7, ratingLabel:'매우 좋음',
+    distance:'도보 6분 (시청역)', newBuild:'2022 리노베이션',
+    amenities:['수영장','조식포함','스파'],
+    savePct:19, score:87,
+    ai:'2022년 최신 리노베이션. 19% 절감에 시청역 인근으로 주요 관광지 접근이 용이합니다.',
+    tags:['역세권','리노베이션'], recommended:false, breakfast:true
+  },
+  {
+    id:8, name:'소피텔 앰배서더 서울', stars:5,
+    price:499000, oldPrice:690000, rating:8.9, ratingLabel:'매우 좋음',
+    distance:'도보 7분 (동대문역사문화공원역)', newBuild:'2021 리노베이션',
+    amenities:['수영장','조식포함','피트니스','스파'],
+    savePct:28, score:90,
+    ai:'28% 절감 + 평점 8.9. 프랑스 럭셔리 브랜드로 서비스 만족도가 높습니다. 스파 포함 휴가 여행에 최적.',
+    tags:['고평점','스파'], recommended:false, breakfast:true
+  }
+];
+
+let currentFilter = 'all';
+let selectedHotel = null;
+
+function toggleAmenity(el) {
+  el.classList.toggle('active');
+}
+
+function handleUpload() {
+  const input = document.getElementById('hotel-name');
+  input.style.borderColor = 'var(--pink)';
+  input.focus();
+  setTimeout(() => { input.style.borderColor = ''; }, 1500);
+  alert('실제 배포 시: Google Vision API / Anthropic Vision API로 예약 캡처를 자동 파싱합니다.\n\n현재는 샘플 데이터로 시연합니다.');
+}
+
+function startSearch() {
+  showView('view-loading');
+  const steps = [
+    { el: 'step-1', delay: 800 },
+    { el: 'step-2', delay: 1800 },
+    { el: 'step-3', delay: 2900 },
+    { el: 'step-4', delay: 3800 },
+  ];
+  steps.forEach((s, i) => {
+    setTimeout(() => {
+      if (i > 0) {
+        const prev = document.getElementById(steps[i-1].el);
+        prev.querySelector('.step-dot').className = 'step-dot done';
+        prev.classList.add('done');
+      }
+      const cur = document.getElementById(s.el);
+      cur.querySelector('.step-dot').className = 'step-dot active';
+      cur.classList.add('active');
+    }, s.delay);
+  });
+  setTimeout(() => {
+    const last = document.getElementById('step-4');
+    last.querySelector('.step-dot').className = 'step-dot done';
+    last.classList.add('done');
+    buildResults();
+    showView('view-curation');
+  }, 4800);
+}
+
+function buildResults() {
+  const name = document.getElementById('hotel-name').value || 'JW 메리어트 호텔 서울';
+  const price = document.getElementById('total-price').value || '690,000';
+  document.getElementById('cur-name').textContent = name;
+  document.getElementById('cur-price').textContent = '₩' + price;
+  renderHotels(HOTELS);
+}
+
+function renderHotels(hotels) {
+  const list = document.getElementById('result-list');
+  list.innerHTML = hotels.map(h => `
+    <div class="hotel-card ${h.recommended ? 'recommended' : ''}" id="card-${h.id}">
+      ${h.recommended ? '<div class="card-badge">🏆 AI 최우선 추천</div>' : ''}
+      <div class="card-body">
+        <div class="card-top">
+          <div class="card-info">
+            <div class="card-hotel-name">${h.name}</div>
+            <div class="card-stars">${'★'.repeat(h.stars)}${'☆'.repeat(5-h.stars)}</div>
+            <div class="distance-tag" style="margin-top:4px;">📍 ${h.distance}</div>
+          </div>
+          <div class="card-price-block">
+            <div class="card-new-price">₩${h.price.toLocaleString()}</div>
+            <div class="card-old-price">₩${h.oldPrice.toLocaleString()}</div>
+            <div class="save-badge">-${h.savePct}% 절감</div>
+          </div>
+        </div>
+        <hr class="card-divider">
+        <div class="card-row">
+          <div class="card-chips">
+            ${h.amenities.map(a => `<span class="card-chip">${a}</span>`).join('')}
+            <span class="card-chip orange">🏗 ${h.newBuild}</span>
+          </div>
+          <div style="display:flex;align-items:center;gap:6px;">
+            <div class="rating-num">${h.rating}</div>
+            <div class="rating-label">${h.ratingLabel}</div>
+          </div>
+        </div>
+        <div class="card-ai-reason">💡 <strong>AI 추천 이유:</strong> ${h.ai}</div>
+        <div class="card-actions">
+          <button class="btn-book" onclick="openModal(${h.id})">예약하기 →</button>
+          <button class="btn-detail" onclick="alert('여기어때 상세 페이지로 이동합니다 (실제 배포 시 연동)')">상세보기</button>
+        </div>
+      </div>
+    </div>
+  `).join('');
+}
+
+function setFilter(btn, filter) {
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  currentFilter = filter;
+  let filtered = HOTELS;
+  if (filter === 'cheaper') filtered = HOTELS.filter(h => h.savePct > 10);
+  else if (filter === 'higher-rated') filtered = [...HOTELS].sort((a,b) => b.rating - a.rating);
+  else if (filter === 'breakfast') filtered = HOTELS.filter(h => h.breakfast);
+  else if (filter === 'near') filtered = HOTELS.filter(h => h.tags.includes('역세권'));
+  document.getElementById('sum-count').textContent = filtered.length;
+  renderHotels(filtered);
+}
+
+function openModal(id) {
+  selectedHotel = HOTELS.find(h => h.id === id);
+  document.getElementById('modal-text').innerHTML = `
+    <strong>${selectedHotel.name}</strong>으로 신규 예약하기 전,<br>
+    기존 예약을 취소해야 합니다.<br><br>
+    기존 취소 가능 기한: <strong style="color:var(--pink)">8월 10일</strong><br>
+    절감 예상금액: <strong style="color:var(--green)">₩${(690000 - selectedHotel.price).toLocaleString()}</strong>
+  `;
+  document.getElementById('modal').classList.add('open');
+}
+
+function closeModal() {
+  document.getElementById('modal').classList.remove('open');
+}
+
+function proceedBooking() {
+  closeModal();
+  alert(`여기어때 예약 페이지로 이동합니다.\n\n호텔: ${selectedHotel.name}\n가격: ₩${selectedHotel.price.toLocaleString()}\n\n실제 배포 시 여기어때 딥링크로 연결됩니다.`);
+}
+
+function showView(id) {
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  window.scrollTo(0,0);
+}
+
+function goBack() {
+  showView('view-input');
+}
+</script>
+</body>
+</html>
